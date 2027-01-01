@@ -23,8 +23,9 @@ h1{font-size:30px;line-height:1.05;font-weight:800;margin:0}h2{font-size:19px;fo
 .card.p{grid-template-columns:52px minmax(0,1fr) auto}.av{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--soft);color:var(--mut);font-weight:800;font-size:16px;flex:none}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top}.av.xl{width:84px;height:84px;font-size:26px}.card b{font-size:18px}.card.no{opacity:.62}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--soft);margin:2px 4px 2px 0}.tag.y{background:var(--court);color:#fff}.tag.r{color:var(--red)}
 svg.c{display:block;width:100%;border-radius:6px}
-nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{border:0;border-radius:0;min-height:60px;color:var(--mut)}nav [aria-current]{color:var(--ink);box-shadow:inset 0 3px var(--hot)}
+table.sc{width:100%;border-collapse:collapse;margin:14px 0 4px}.sc td{padding:9px 6px;border-top:1px solid var(--line)}.sc td+td{width:38px;text-align:center;font-size:22px;font-weight:600;color:var(--mut)}.sc td.w{color:var(--ink);font-weight:800}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;border-radius:0;min-height:60px;padding:8px 2px;font-size:15px;color:var(--mut)}nav [aria-current]{color:var(--ink);box-shadow:inset 0 3px var(--hot)}
 dialog{border:0;padding:20px 16px 26px;width:100%;max-width:560px;max-height:90dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
 @media(min-width:700px){dialog{margin:auto;border-radius:18px}}
 .day{display:grid;grid-template-columns:52px 1fr 1fr 1fr 66px;gap:6px;align-items:center;margin-bottom:8px}.day b{font-size:15px}.day select{padding:8px 4px;font-size:16px;appearance:none;text-align:center;text-align-last:center}dialog>.row.sp{flex-wrap:nowrap;align-items:flex-start}dialog>.row.sp>button{flex:none}.day.off>:nth-child(n+3){opacity:.35}
@@ -41,7 +42,7 @@ const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelecto
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('padel.'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('padel.'+k,JSON.stringify(v))}catch{}}};
 let tok=LS.get('token',''),D=null,tab='matches',busy='';
-let F={day:'',fit:true,courts:false,evening:false,people:false,...LS.get('filter',{})},PF={q:'',sort:'recent',only:''};
+let F={day:'',fit:true,courts:false,evening:false,people:false,...LS.get('filter',{})},PF={q:'',sort:'recent',only:''},HF={q:'',only:'',n:20};
 const STARTS='09:30 10:00 11:00 11:30 12:30 13:00 14:30 15:30 16:00 17:00 17:30 18:30 19:00 20:00 20:30 22:00'.split(' ');
 const DAYS=[['mon','Mon'],['tue','Tue'],['wed','Wed'],['thu','Thu'],['fri','Fri'],['sat','Sat'],['sun','Sun']];
 const dt=d=>new Date(d+'T12:00:00Z'),fmt=(d,o={weekday:'short',day:'numeric',month:'short'})=>dt(d).toLocaleDateString('en-GB',{...o,timeZone:'UTC'});
@@ -75,11 +76,19 @@ async function run(action,match=''){
     toast(r?.status!=='completed'?'Still running. Check the log in a few minutes.':l&&JSON.stringify(l)!==JSON.stringify(top)?l.text:r.conclusion==='success'?(D.state.lastCheck?'Done.':'Nothing happened. Have you added your club login to GitHub?'):'The check failed. See the log.',9000);
   }catch(e){toast(e.message,9000)}busy='';draw();
 }
+// ---- Scores, always told from your side of the net
+const won=m=>{const t=m.players.find(p=>p.key===D.history.me)?.team;return m.score?.win&&t?m.score.win===t:null};
+const sets=m=>{if(!m.score)return '';const b=m.players.find(p=>p.key===D.history.me)?.team==='B',{a,b:c}=m.score;return a.map((x,i)=>b?c[i]+'-'+x:x+'-'+c[i]).join(', ')};
+const badge=m=>{const w=won(m);return w===null?'':`<span class="tag ${w?'y':''}">${w?'Won':'Lost'}</span>`};
+const rec=l=>{const r=l.map(won),w=r.filter(x=>x===true).length,n=r.filter(x=>x===false).length;return {w,l:n,n:w+n}};
+function board(m){if(!m.score)return '<p class="mut" style="margin-top:12px">No score was entered for this match at the club.</p>';
+  const mine=m.players.find(p=>p.key===D.history.me)?.team||'A',T=mine==='A'?['A','B']:['B','A'],s={A:m.score.a,B:m.score.b},nm=t=>m.players.filter(p=>p.team===t).map(p=>p.key===D.history.me?'You':p.name.split(' ')[0]).sort((a,b)=>(b==='You')-(a==='You')).map(E).join(' and ');
+  return `<table class="sc" aria-label="Score">${T.map((t,i)=>`<tr><td><b>${nm(t)}</b>${m.score.win===t?' <span class="tag y">Won</span>':''}</td>${s[t].map((x,j)=>`<td class="${x>s[T[1-i]][j]?'w':''}">${x}</td>`).join('')}</tr>`).join('')}</table>`}
 // ---- People, worked out from match history
 let PP={};
 function tally(){PP={};const me=D.history.me;
   for(const m of D.history.matches){const mine=m.players.find(p=>p.key===me);
-    for(const p of m.players){if(p.key===me)continue;const x=PP[p.key]??={key:p.key,name:p.name,level:p.level,pos:p.pos,img:p.img,n:0,w:0,last:m.date,ms:[]};x.n++;if(mine&&mine.team===p.team)x.w++;x.ms.push({id:m.id,date:m.date,start:m.start,w:!!mine&&mine.team===p.team})}}
+    for(const p of m.players){if(p.key===me)continue;const x=PP[p.key]??={key:p.key,name:p.name,level:p.level,pos:p.pos,img:p.img,n:0,w:0,last:m.date,ms:[]};x.n++;if(mine&&mine.team===p.team)x.w++;x.ms.push({m,id:m.id,date:m.date,start:m.start,w:!!mine&&mine.team===p.team})}}
   for(const m of D.state.matches)for(const p of m.players)if(PP[p.key]){PP[p.key].level=p.level||PP[p.key].level;PP[p.key].img=p.img||PP[p.key].img}}
 const N=k=>D.notes[k]||{},stars=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
 const avg=m=>{const l=m.players.map(p=>p.level).filter(Boolean);return l.length?(l.reduce((a,b)=>a+b,0)/l.length).toFixed(2):''};
@@ -114,6 +123,14 @@ players(){const q=PF.q.toLowerCase();let L=Object.values(PP).filter(p=>p.name.to
   return `<div class="hero"><div><h1>${Object.keys(PP).length} people</h1><p class="mut">From ${D.history.matches.length} matches. Your notes stay in your private repository.</p></div></div><main><div class="row" style="margin-top:14px"><input id="pq" type="search" placeholder="Search names and notes" aria-label="Search" value="${E(PF.q)}" style="flex:2 1 200px"><select id="ps" aria-label="Sort" style="flex:1 1 140px">${[['recent','Most recent'],['most','Played most'],['rating','Best rated'],['level','Highest level'],['name','Name']].map(([v,t])=>`<option value="${v}" ${PF.sort===v?'selected':''}>${t}</option>`).join('')}</select></div>
   <div class="chips">${[['','Everyone'],['todo','No note yet'],['like','Liked'],['avoid','Avoid']].map(([v,t])=>`<button data-only="${v}" aria-pressed="${PF.only===v}">${t}</button>`).join('')}</div>
   ${L.map(p=>{const n=N(p.key);return `<button class="card p" data-p="${E(p.key)}">${av(p)}<span><b>${E(p.name)}</b><br><span class="mut">${p.w} with, ${p.n-p.w} against · last ${E(fmt(p.last,{day:'numeric',month:'short',year:'numeric'}))}</span>${n.text?`<br>${E(n.text)}`:''}${tags(n)}</span><span style="text-align:right"><b>${p.level?p.level.toFixed(2):''}</b><br><span style="color:var(--hot)">${stars(n.rating)}</span></span></button>`}).join('')||'<p style="padding:30px 0">Nobody here.</p>'}</main>`},
+history(){const q=HF.q.toLowerCase(),all=D.history.matches,r=rec(all);let L=all.filter(m=>(!q||m.players.some(p=>p.key!==D.history.me&&p.name.toLowerCase().includes(q)))&&(!HF.only||(HF.only==='won'?won(m)===true:HF.only==='lost'?won(m)===false:!m.score)));
+  const fr=rec(L),narrow=q||HF.only;let last='';
+  return `<div class="hero"><div><h1>${r.w} won, ${r.l} lost</h1><p class="mut">${all.length} matches, ${r.n} with a score. The rest had none entered at the club.</p></div></div><main>
+  <input id="hq" type="search" placeholder="Search by player" aria-label="Search by player" value="${E(HF.q)}" style="margin-top:14px">
+  <div class="chips">${[['','All'],['won','Won'],['lost','Lost'],['none','No score']].map(([v,t])=>`<button data-honly="${v}" aria-pressed="${HF.only===v}">${t}</button>`).join('')}</div>
+  ${narrow?`<p class="mut">${L.length} ${L.length===1?'match':'matches'}${q&&!HF.only&&fr.n?`: ${fr.w} won, ${fr.l} lost`:''}</p>`:''}
+  ${L.slice(0,HF.n).map(m=>{const mo=m.date.slice(0,7);return (mo!==last?`<h2>${E(fmt((last=mo)+'-01',{month:'long',year:'numeric'}))}</h2>`:'')+`<button class="card" data-h="${m.id}">${court(m)}<span><b>${E(fmt(m.date,{weekday:'short',day:'numeric',month:'short'}))}</b><br><span class="mut">${E(m.start)}</span><br>${m.score?`<b>${E(sets(m))}</b><br>${badge(m)}`:'<span class="mut">No score</span>'}</span></button>`}).join('')||'<p style="padding:30px 0">No matches fit.</p>'}
+  ${L.length>HF.n?`<button style="width:100%" data-more>Show more</button>`:''}</main>`},
 rules(){const s=D.settings,o=(v,t,c)=>`<option value="${v}" ${String(v)===String(c)?'selected':''}>${t}</option>`,f=(t,h,one)=>`<label class="field ${one?'one':''}"><span>${t}</span>${h}</label>`;
   return `<div class="hero"><div><h1>Your rules</h1><p class="mut">Ping tells you about a match. Join signs you up, then tells you.</p></div></div><main><form id="rf">
   ${f('<b>Pause everything</b>',`<input type="checkbox" name="paused" ${s.paused?'checked':''}>`,1)}
@@ -141,7 +158,7 @@ const ago=t=>{const m=Math.round((Date.parse(nowM()+'Z')-Date.parse(t+'Z'))/6000
 const tags=n=>(n.avoid||n.tags)?'<br>'+(n.avoid?'<span class="tag r">Avoid</span>':'')+(n.tags||'').split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span class="tag">${E(t)}</span>`).join(''):'';
 function card(m){if(m.isCourt)return `<a class="card" style="display:block;border:1px dashed var(--line);color:inherit;text-decoration:none;padding:12px 14px" href="https://www.padelp3.com/Booking/Grid.aspx" target="_blank" rel="noopener"><b>${m.start}</b> Free court <span class="mut">book it at the club site</span></a>`;
   const w=D.settings.watch?.[m.id],a=avg(m);return `<button class="card ${m.canJoin||m.mine?'':'no'}" data-m="${m.id}">${court(m)}<span><b>${m.start}</b> <span class="mut">to ${m.end}</span><br><span class="mut">${m.lo?`Level ${m.lo} and up`:'Any level'}${a?`<br>Average ${a}`:''}</span><br>${m.mine?'<span class="tag y">You are in</span>':!m.canJoin?'<span class="tag">Not open to your level</span>':''}${w?`<span class="tag">${w.join?'Joins':'Pings'} at ${w.min}+</span>`:''}${m.players.some(p=>N(p.key).rating>3)?'<span class="tag">Someone you like</span>':''}${m.players.some(p=>N(p.key).avoid)?'<span class="tag r">Someone you avoid</span>':''}</span></button>`}
-function draw(){if(!tok||!D)return;const y=scrollY;$('#app').innerHTML=views[tab]()+`<nav>${[['matches','Matches'],['players','Players'],['rules','Rules'],['log','Activity']].map(([k,t])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${t}</button>`).join('')}</nav>`;scrollTo(0,y)}
+function draw(){if(!tok||!D)return;const y=scrollY;$('#app').innerHTML=views[tab]()+`<nav>${[['matches','Matches'],['history','History'],['players','Players'],['rules','Rules'],['log','Activity']].map(([k,t])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${t}</button>`).join('')}</nav>`;scrollTo(0,y)}
 function sheet(h){const d=$('#dlg');d.innerHTML=h;if(!d.open)d.showModal();d.scrollTop=0}
 const close=()=>$('#dlg').close();
 const rows=m=>{const me=D.history.me;return m.players.map(p=>{const n=N(p.key),h=PP[p.key];return p.key===me?`<div class="pl" style="padding:8px 14px">${av(p)}<b>You</b><b>${p.level?.toFixed(2)||''}</b></div>`:`<button class="pl" data-p="${E(p.key)}" data-name="${E(p.name)}">${av(p)}<span><b>${E(p.name)}</b><br><span class="mut">${h?`Played together ${h.n}×`:'New to you'}${p.pos?' · '+E(p.pos==='Revés'?'left side':p.pos==='Derecha'?'right side':'either side'):''}${n.text?' · '+E(n.text):''}</span></span><span style="text-align:right"><b>${p.level?.toFixed(2)||''}</b><br><span style="color:var(--hot)">${n.rating?'★ '+n.rating:''}</span></span></button>`}).join('')};
@@ -152,19 +169,20 @@ function matchSheet(id){const m=D.state.matches.find(x=>x.id===+id);if(!m)return
   ${m.mine?`<h2>You are in</h2><p>${late?'The free cancellation time has passed, so leaving may cost you your share.':`Free to cancel until ${lim} the day before.`}</p><button class="bad" data-sure="leave" data-id="${m.id}" ${dis}>Leave this match</button>`:m.canJoin?`<p class="mut">${E(m.verdict?.act==='join'?'Your rules would join this.':m.verdict?.act==='ping'?'Your rules ping you about this.':m.verdict?.why?'Your rules skip this: '+m.verdict.why+'.':'')}</p>${late?'<p><b>Too late to cancel free.</b> If you join now you are committed.</p>':''}<button class="go" style="width:100%" data-sure="join" data-id="${m.id}" ${dis}>Join this match</button>
   <h2>Or watch it</h2><div class="row"><select id="wm" aria-label="Action" style="flex:1 1 130px"><option value="1" ${w?.join?'selected':''}>Join for me</option><option value="" ${w&&!w.join?'selected':''}>Ping me</option></select><select id="wn" aria-label="When" style="flex:1 1 150px">${[1,2,3].map(n=>`<option value="${n}" ${w?.min===n?'selected':''}>when ${n} or more are in</option>`).join('')}</select><button data-watch="${m.id}">${w?'Update':'Watch'}</button>${w?`<button class="bad" data-unwatch="${m.id}">Stop</button>`:''}</div>`:'<p>The club does not offer you a place in this one, usually because of the level range.</p>'}
   <p><a href="${CLUB+m.id}" target="_blank" rel="noopener">Open at the club</a></p>`)}
+const both=p=>[['together',p.ms.filter(x=>x.w)],['against them',p.ms.filter(x=>!x.w)]].map(([t,l])=>{const r=rec(l.map(x=>x.m));return r.n?`<br>${r.w} won, ${r.l} lost ${t}`:''}).join('');
 let cur,drafts={};
 $('#dlg').addEventListener('close',()=>drafts={});
 // A match already played, opened from a person; Back returns to them with any unsaved note intact.
-function pastSheet(id){const m=D.history.matches.find(x=>x.id===+id);if(!m)return;const from=cur.key;drafts[from]={rating:cur.rating,text:$('#nt').value,tags:$('#ng').value,avoid:$('#na').checked};
-  sheet(`<div class="row sp"><h1 style="font-size:25px">${E(fmt(m.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}, ${E(m.start)}</h1><button data-x>Close</button></div><p class="mut">Played${avg(m)?' · average level '+avg(m):''} · levels as the club shows them for this match</p>${court(m,1)}${rows(m)}<button style="width:100%;margin-top:14px" data-p="${E(from)}">Back to ${E(PP[from]?.name||'player')}</button>
+function pastSheet(id){const m=D.history.matches.find(x=>x.id===+id);if(!m)return;const from=$('#dlg').open&&$('#nt')?cur.key:'';if(from)drafts[from]={rating:cur.rating,text:$('#nt').value,tags:$('#ng').value,avoid:$('#na').checked};
+  sheet(`<div class="row sp"><h1 style="font-size:25px">${E(fmt(m.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}, ${E(m.start)}</h1><button data-x>Close</button></div><p class="mut">Played${avg(m)?' · average level '+avg(m):''} </p>${court(m,1)}${board(m)}${rows(m)}${from?`<button style="width:100%;margin-top:14px" data-p="${E(from)}">Back to ${E(PP[from]?.name||'player')}</button>`:''}
   <p><a href="${CLUB+m.id}" target="_blank" rel="noopener">Open at the club</a></p>`)}
 function personSheet(k,name){const p=PP[k]||{n:0,w:0,ms:[],...D.state.matches.flatMap(m=>m.players).find(x=>x.key===k),key:k,name},n=drafts[k]||N(k);cur={key:k,rating:n.rating||0};
-  sheet(`<div class="row sp"><span class="row" style="flex-wrap:nowrap;gap:14px">${av(p,1)}<h1 style="font-size:25px">${E(p.name)}</h1></span><button data-x>Close</button></div><p class="mut">${p.n?`${p.w} with you, ${p.n-p.w} against`:'You have not played together yet'}${p.level?' · level '+p.level.toFixed(2):''}</p>
+  sheet(`<div class="row sp"><span class="row" style="flex-wrap:nowrap;gap:14px">${av(p,1)}<h1 style="font-size:25px">${E(p.name)}</h1></span><button data-x>Close</button></div><p class="mut">${p.n?`${p.w} with you, ${p.n-p.w} against${both(p)}`:'You have not played together yet'}${p.level?' · level '+p.level.toFixed(2):''}</p>
   <div class="stars" aria-label="Rating">${[1,2,3,4,5].map(i=>`<button data-star="${i}" aria-label="${i} stars" class="${i<=cur.rating?'on':''}">★</button>`).join('')}</div>
   <label>How do they play?<textarea id="nt" rows="4" placeholder="Strong at the net, lobs a lot, good fun">${E(n.text)}</textarea></label>
   <label style="display:block;margin-top:10px">Tags, separated by commas<input id="ng" value="${E(n.tags)}" placeholder="good partner, left-handed"></label>
   <label class="row" style="margin:14px 0"><input type="checkbox" id="na" ${n.avoid?'checked':''}> Avoid: never auto-join a match they are in</label>
-  <button class="go" style="width:100%" data-savep>Save</button>${p.ms.length?`<h2>Matches</h2>${p.ms.map(x=>`<button class="row sp" style="width:100%;margin-top:8px;font-weight:400" data-h="${x.id}"><b>${E(fmt(x.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}, ${E(x.start)}</b><span class="mut">${x.w?'Same team':'Against'}</span></button>`).join('')}`:''}`)}
+  <button class="go" style="width:100%" data-savep>Save</button>${p.ms.length?`<h2>Matches</h2>${p.ms.map(x=>`<button class="row sp" style="width:100%;margin-top:8px;font-weight:400;flex-wrap:nowrap;text-align:left" data-h="${x.id}"><b>${E(fmt(x.date,{day:'numeric',month:'short',year:'numeric'}))}<br><span class="mut" style="font-weight:400">${E(x.start)}</span></b><span class="mut" style="text-align:right">${x.w?'Same team':'Against'}${x.m.score?` · ${E(sets(x.m))}`:''} ${badge(x.m)}</span></button>`).join('')}`:''}`)}
 function connect(msg){$('#app').innerHTML=`<div class="hero"><div><h1>Padel helper</h1><p class="mut">Connect this phone once.</p></div></div><main>${msg?`<p style="color:var(--red)"><b>${E(msg)}</b></p>`:''}<ol>
   <li><a href="https://github.com/${REPO}/settings/secrets/actions/new" target="_blank" rel="noopener">Add your club login to GitHub</a>. Make two secrets: <code>P3_USER</code> with your club email, and <code>P3_PASS</code> with your club password.</li>
   <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create an access key</a>. Choose <b>Only select repositories</b>, then <b>padel-booker</b>. Under permissions set <b>Contents</b> and <b>Actions</b> to <b>Read and write</b>. Pick a long expiry.</li>
@@ -173,7 +191,7 @@ async function start(){if(!tok)return connect();$('#app').innerHTML='<main><p st
 // ---- Events
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[data-m]');if(!t){if(ev.target.id==='dlg')close();return}const d=t.dataset;
   if(d.tab){tab=d.tab;draw();scrollTo(0,0)}else if('day'in d){F.day=d.day;LS.set('filter',F);draw()}else if(d.f){F[d.f]=!F[d.f];LS.set('filter',F);draw()}
-  else if('only'in d){PF.only=d.only;draw()}else if('x'in d)close();else if(d.h)pastSheet(d.h);else if(d.m)matchSheet(d.m);else if(d.p)personSheet(d.p,d.name);
+  else if('honly'in d){HF.only=d.honly;HF.n=20;draw()}else if('more'in d){HF.n+=20;draw()}else if('only'in d){PF.only=d.only;draw()}else if('x'in d)close();else if(d.h)pastSheet(d.h);else if(d.m)matchSheet(d.m);else if(d.p)personSheet(d.p,d.name);
   else if(d.run)run(d.run);
   else if(d.sure){if(!('armed'in d)){d.armed=1;t.textContent=d.sure==='join'?'Tap again to join':'Tap again to leave';return}close();run(d.sure,d.id)}
   else if(d.star){cur.rating=cur.rating===+d.star?0:+d.star;$$('[data-star]').forEach(b=>b.classList.toggle('on',+b.dataset.star<=cur.rating))}
@@ -181,7 +199,7 @@ document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[
   else if(d.watch||d.unwatch){const id=d.watch||d.unwatch,v=d.watch&&{join:!!$('#wm').value,min:+$('#wn').value};t.disabled=true;try{await change('settings',s=>{s.watch??={};for(const k in s.watch)if(!D.state.matches.some(m=>m.id===+k))delete s.watch[k];if(v)s.watch[id]=v;else delete s.watch[id]});close();draw();toast(v?'Watching it.':'Stopped watching.')}catch(e){t.disabled=false;toast(e.message)}}
   else if(t.id==='copy'){try{await navigator.clipboard.writeText(D.settings.ntfy);toast('Copied.')}catch{toast('Could not copy. Press and hold the topic instead.')}}
   else if(t.id==='out'){LS.set('token','');tok='';D=null;connect()}});
-document.addEventListener('input',e=>{if(e.target.id==='pq'){PF.q=e.target.value;const p=e.target.selectionStart;draw();const i=$('#pq');i.focus();i.setSelectionRange(p,p)}});
+document.addEventListener('input',e=>{if(e.target.id==='hq'){HF.q=e.target.value;HF.n=20;const p=e.target.selectionStart;draw();const i=$('#hq');i.focus();i.setSelectionRange(p,p)}if(e.target.id==='pq'){PF.q=e.target.value;const p=e.target.selectionStart;draw();const i=$('#pq');i.focus();i.setSelectionRange(p,p)}});
 document.addEventListener('change',e=>{if(e.target.id==='ps'){PF.sort=e.target.value;draw()}else if(/\.mode$/.test(e.target.name||''))e.target.closest('.day').className='day '+e.target.value});
 document.addEventListener('submit',async e=>{e.preventDefault();
   if(e.target.id==='cf'){tok=$('#ck').value.trim();if(!tok)return;LS.set('token',tok);return start()}
