@@ -79,7 +79,7 @@ async function run(action,match=''){
 let PP={};
 function tally(){PP={};const me=D.history.me;
   for(const m of D.history.matches){const mine=m.players.find(p=>p.key===me);
-    for(const p of m.players){if(p.key===me)continue;const x=PP[p.key]??={key:p.key,name:p.name,level:p.level,pos:p.pos,img:p.img,n:0,w:0,last:m.date,dates:[]};x.n++;if(mine&&mine.team===p.team)x.w++;x.dates.push(m.date)}}
+    for(const p of m.players){if(p.key===me)continue;const x=PP[p.key]??={key:p.key,name:p.name,level:p.level,pos:p.pos,img:p.img,n:0,w:0,last:m.date,ms:[]};x.n++;if(mine&&mine.team===p.team)x.w++;x.ms.push({id:m.id,date:m.date,start:m.start,w:!!mine&&mine.team===p.team})}}
   for(const m of D.state.matches)for(const p of m.players)if(PP[p.key]){PP[p.key].level=p.level||PP[p.key].level;PP[p.key].img=p.img||PP[p.key].img}}
 const N=k=>D.notes[k]||{},stars=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
 const avg=m=>{const l=m.players.map(p=>p.level).filter(Boolean);return l.length?(l.reduce((a,b)=>a+b,0)/l.length).toFixed(2):''};
@@ -144,21 +144,27 @@ function card(m){if(m.isCourt)return `<a class="card" style="display:block;borde
 function draw(){if(!tok||!D)return;const y=scrollY;$('#app').innerHTML=views[tab]()+`<nav>${[['matches','Matches'],['players','Players'],['rules','Rules'],['log','Activity']].map(([k,t])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${t}</button>`).join('')}</nav>`;scrollTo(0,y)}
 function sheet(h){const d=$('#dlg');d.innerHTML=h;if(!d.open)d.showModal();d.scrollTop=0}
 const close=()=>$('#dlg').close();
+const rows=m=>{const me=D.history.me;return m.players.map(p=>{const n=N(p.key),h=PP[p.key];return p.key===me?`<div class="pl" style="padding:8px 14px">${av(p)}<b>You</b><b>${p.level?.toFixed(2)||''}</b></div>`:`<button class="pl" data-p="${E(p.key)}" data-name="${E(p.name)}">${av(p)}<span><b>${E(p.name)}</b><br><span class="mut">${h?`Played together ${h.n}×`:'New to you'}${p.pos?' · '+E(p.pos==='Revés'?'left side':p.pos==='Derecha'?'right side':'either side'):''}${n.text?' · '+E(n.text):''}</span></span><span style="text-align:right"><b>${p.level?.toFixed(2)||''}</b><br><span style="color:var(--hot)">${n.rating?'★ '+n.rating:''}</span></span></button>`}).join('')};
 function matchSheet(id){const m=D.state.matches.find(x=>x.id===+id);if(!m)return;const w=D.settings.watch?.[m.id],me=D.history.me,dis=busy?'disabled':'';
   const lim=(m.start<'13:00'?'19:00':'22:00'),late=nowM()>new Date(dt(m.date)-864e5).toISOString().slice(0,10)+'T'+lim;
   sheet(`<div class="row sp"><h1 style="font-size:25px">${E(fmt(m.date))}, ${m.start}</h1><button data-x>Close</button></div><p class="mut">Until ${m.end}${m.lo?` · levels ${m.lo} to ${m.hi}`:' · all levels'}</p>${court(m,1)}
-  ${m.players.map(p=>{const n=N(p.key),h=PP[p.key];return p.key===me?`<div class="pl" style="padding:8px 14px">${av(p)}<b>You</b><b>${p.level?.toFixed(2)||''}</b></div>`:`<button class="pl" data-p="${E(p.key)}" data-name="${E(p.name)}">${av(p)}<span><b>${E(p.name)}</b><br><span class="mut">${h?`Played together ${h.n}×`:'New to you'}${p.pos?' · '+E(p.pos==='Revés'?'left side':p.pos==='Derecha'?'right side':'either side'):''}${n.text?' · '+E(n.text):''}</span></span><span style="text-align:right"><b>${p.level?.toFixed(2)||''}</b><br><span style="color:var(--hot)">${n.rating?'★ '+n.rating:''}</span></span></button>`}).join('')}
+  ${rows(m)}
   ${m.mine?`<h2>You are in</h2><p>${late?'The free cancellation time has passed, so leaving may cost you your share.':`Free to cancel until ${lim} the day before.`}</p><button class="bad" data-sure="leave" data-id="${m.id}" ${dis}>Leave this match</button>`:m.canJoin?`<p class="mut">${E(m.verdict?.act==='join'?'Your rules would join this.':m.verdict?.act==='ping'?'Your rules ping you about this.':m.verdict?.why?'Your rules skip this: '+m.verdict.why+'.':'')}</p>${late?'<p><b>Too late to cancel free.</b> If you join now you are committed.</p>':''}<button class="go" style="width:100%" data-sure="join" data-id="${m.id}" ${dis}>Join this match</button>
   <h2>Or watch it</h2><div class="row"><select id="wm" aria-label="Action" style="flex:1 1 130px"><option value="1" ${w?.join?'selected':''}>Join for me</option><option value="" ${w&&!w.join?'selected':''}>Ping me</option></select><select id="wn" aria-label="When" style="flex:1 1 150px">${[1,2,3].map(n=>`<option value="${n}" ${w?.min===n?'selected':''}>when ${n} or more are in</option>`).join('')}</select><button data-watch="${m.id}">${w?'Update':'Watch'}</button>${w?`<button class="bad" data-unwatch="${m.id}">Stop</button>`:''}</div>`:'<p>The club does not offer you a place in this one, usually because of the level range.</p>'}
   <p><a href="${CLUB+m.id}" target="_blank" rel="noopener">Open at the club</a></p>`)}
-let cur;
-function personSheet(k,name){const p=PP[k]||{n:0,w:0,dates:[],...D.state.matches.flatMap(m=>m.players).find(x=>x.key===k),key:k,name},n=N(k);cur={key:k,rating:n.rating||0};
+let cur,drafts={};
+$('#dlg').addEventListener('close',()=>drafts={});
+// A match already played, opened from a person; Back returns to them with any unsaved note intact.
+function pastSheet(id){const m=D.history.matches.find(x=>x.id===+id);if(!m)return;const from=cur.key;drafts[from]={rating:cur.rating,text:$('#nt').value,tags:$('#ng').value,avoid:$('#na').checked};
+  sheet(`<div class="row sp"><h1 style="font-size:25px">${E(fmt(m.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}, ${E(m.start)}</h1><button data-x>Close</button></div><p class="mut">Played${avg(m)?' · average level '+avg(m):''} · levels as the club shows them for this match</p>${court(m,1)}${rows(m)}<button style="width:100%;margin-top:14px" data-p="${E(from)}">Back to ${E(PP[from]?.name||'player')}</button>
+  <p><a href="${CLUB+m.id}" target="_blank" rel="noopener">Open at the club</a></p>`)}
+function personSheet(k,name){const p=PP[k]||{n:0,w:0,ms:[],...D.state.matches.flatMap(m=>m.players).find(x=>x.key===k),key:k,name},n=drafts[k]||N(k);cur={key:k,rating:n.rating||0};
   sheet(`<div class="row sp"><span class="row" style="flex-wrap:nowrap;gap:14px">${av(p,1)}<h1 style="font-size:25px">${E(p.name)}</h1></span><button data-x>Close</button></div><p class="mut">${p.n?`${p.w} with you, ${p.n-p.w} against`:'You have not played together yet'}${p.level?' · level '+p.level.toFixed(2):''}</p>
   <div class="stars" aria-label="Rating">${[1,2,3,4,5].map(i=>`<button data-star="${i}" aria-label="${i} stars" class="${i<=cur.rating?'on':''}">★</button>`).join('')}</div>
   <label>How do they play?<textarea id="nt" rows="4" placeholder="Strong at the net, lobs a lot, good fun">${E(n.text)}</textarea></label>
   <label style="display:block;margin-top:10px">Tags, separated by commas<input id="ng" value="${E(n.tags)}" placeholder="good partner, left-handed"></label>
   <label class="row" style="margin:14px 0"><input type="checkbox" id="na" ${n.avoid?'checked':''}> Avoid: never auto-join a match they are in</label>
-  <button class="go" style="width:100%" data-savep>Save</button>${p.dates.length?`<h2>Matches</h2><p class="mut">${p.dates.slice(0,12).map(d=>E(fmt(d,{day:'numeric',month:'short',year:'2-digit'}))).join(', ')}</p>`:''}`)}
+  <button class="go" style="width:100%" data-savep>Save</button>${p.ms.length?`<h2>Matches</h2>${p.ms.map(x=>`<button class="row sp" style="width:100%;margin-top:8px;font-weight:400" data-h="${x.id}"><b>${E(fmt(x.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}, ${E(x.start)}</b><span class="mut">${x.w?'Same team':'Against'}</span></button>`).join('')}`:''}`)}
 function connect(msg){$('#app').innerHTML=`<div class="hero"><div><h1>Padel helper</h1><p class="mut">Connect this phone once.</p></div></div><main>${msg?`<p style="color:var(--red)"><b>${E(msg)}</b></p>`:''}<ol>
   <li><a href="https://github.com/${REPO}/settings/secrets/actions/new" target="_blank" rel="noopener">Add your club login to GitHub</a>. Make two secrets: <code>P3_USER</code> with your club email, and <code>P3_PASS</code> with your club password.</li>
   <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create an access key</a>. Choose <b>Only select repositories</b>, then <b>padel-booker</b>. Under permissions set <b>Contents</b> and <b>Actions</b> to <b>Read and write</b>. Pick a long expiry.</li>
@@ -167,7 +173,7 @@ async function start(){if(!tok)return connect();$('#app').innerHTML='<main><p st
 // ---- Events
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[data-m]');if(!t){if(ev.target.id==='dlg')close();return}const d=t.dataset;
   if(d.tab){tab=d.tab;draw();scrollTo(0,0)}else if('day'in d){F.day=d.day;LS.set('filter',F);draw()}else if(d.f){F[d.f]=!F[d.f];LS.set('filter',F);draw()}
-  else if('only'in d){PF.only=d.only;draw()}else if('x'in d)close();else if(d.m)matchSheet(d.m);else if(d.p)personSheet(d.p,d.name);
+  else if('only'in d){PF.only=d.only;draw()}else if('x'in d)close();else if(d.h)pastSheet(d.h);else if(d.m)matchSheet(d.m);else if(d.p)personSheet(d.p,d.name);
   else if(d.run)run(d.run);
   else if(d.sure){if(!('armed'in d)){d.armed=1;t.textContent=d.sure==='join'?'Tap again to join':'Tap again to leave';return}close();run(d.sure,d.id)}
   else if(d.star){cur.rating=cur.rating===+d.star?0:+d.star;$$('[data-star]').forEach(b=>b.classList.toggle('on',+b.dataset.star<=cur.rating))}
