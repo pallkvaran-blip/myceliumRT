@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Padel helper</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d5fa6'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23e8642c'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111416);--ink:light-dark(#16191c,#eef1f3);--mut:light-dark(#5b646c,#a3adb5);--line:light-dark(#dde2e6,#2c3338);--soft:light-dark(#f1f4f6,#1b2024);--court:#1d5fa6;--hot:light-dark(#c2410c,#f0783f);--red:light-dark(#a8142a,#ff7183)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600;cursor:pointer}
+button.go{background:var(--court);border-color:var(--court);color:#fff}button.bad{color:var(--red)}button:disabled{opacity:.5}
+input,select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--court);flex:none}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+main{max-width:860px;margin:auto;padding:0 16px}
+h1{font-size:30px;line-height:1.05;font-weight:800;margin:0}h2{font-size:19px;font-weight:800;margin:28px 0 10px}p{margin:6px 0}
+.mut{color:var(--mut);font-size:14px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
+.hero{background:var(--court);color:#fff;padding:22px 16px 26px}.hero>div{max-width:828px;margin:auto}.hero .mut{color:#dbe8f6}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px}.chips button{flex:none;border-radius:22px}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:left;font-weight:400;padding:10px;margin-bottom:10px;border-radius:14px}
+.card.p{grid-template-columns:minmax(0,1fr) auto}.card b{font-size:18px}.card.no{opacity:.62}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--soft);margin:2px 4px 2px 0}.tag.y{background:var(--court);color:#fff}.tag.r{color:var(--red)}
+svg.c{display:block;width:100%;border-radius:6px}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{border:0;border-radius:0;min-height:60px;color:var(--mut)}nav [aria-current]{color:var(--ink);box-shadow:inset 0 3px var(--hot)}
+dialog{border:0;padding:20px 16px 26px;width:100%;max-width:560px;max-height:90dvh;margin:auto auto 0;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
+@media(min-width:700px){dialog{margin:auto;border-radius:18px}}
+.day{display:grid;grid-template-columns:52px 1fr 1fr 1fr 66px;gap:6px;align-items:center;margin-bottom:8px}.day b{font-size:15px}.day select{padding:8px 4px;font-size:16px;appearance:none;text-align:center;text-align-last:center}dialog>.row.sp{flex-wrap:nowrap;align-items:flex-start}.day.off>:nth-child(n+3){opacity:.35}
+.field{display:grid;grid-template-columns:1fr 150px;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.field.one{grid-template-columns:1fr auto}
+.stars button{border:0;padding:0 5px;font-size:30px;color:var(--line);background:none}.stars .on{color:var(--hot)}
+.pl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;margin-top:8px;font-weight:400}
+#toast{position:fixed;left:16px;right:16px;bottom:78px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);padding:13px 16px;border-radius:12px;z-index:9}#toast:empty{display:none}
+ol li{margin:10px 0}a{color:light-dark(#1d5fa6,#8dbcf0)}.hero a{color:#fff}code{overflow-wrap:anywhere;background:var(--soft);padding:2px 5px;border-radius:5px}
+</style></head><body>
+<div id="app"></div><dialog id="dlg" aria-label="Details"></dialog><div id="toast" role="status"></div>
+<script>{
+const REPO='pallkvaran-blip/padel-booker',API='https://api.github.com/repos/'+REPO,CLUB='https://www.padelp3.com/Matches/Match.aspx?id=';
+const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)];
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('padel.'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('padel.'+k,JSON.stringify(v))}catch{}}};
+let tok=LS.get('token',''),D=null,tab='matches',busy='';
+let F={day:'',fit:true,courts:false,evening:false,people:false,...LS.get('filter',{})},PF={q:'',sort:'recent',only:''};
+const STARTS='09:30 10:00 11:00 11:30 12:30 13:00 14:30 15:30 16:00 17:00 17:30 18:30 19:00 20:00 20:30 22:00'.split(' ');
+const DAYS=[['mon','Mon'],['tue','Tue'],['wed','Wed'],['thu','Thu'],['fri','Fri'],['sat','Sat'],['sun','Sun']];
+const dt=d=>new Date(d+'T12:00:00Z'),fmt=(d,o={weekday:'short',day:'numeric',month:'short'})=>dt(d).toLocaleDateString('en-GB',{...o,timeZone:'UTC'});
+const nowM=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',dateStyle:'short',timeStyle:'short'}).format(new Date()).replace(' ','T');
+const toast=(t,ms=5000)=>{$('#toast').textContent=t;clearTimeout(toast.t);if(ms)toast.t=setTimeout(()=>$('#toast').textContent='',ms)};
+// ---- GitHub: the private repository is the database
+async function gh(path,opt={}){
+  const r=await fetch(path.startsWith('http')?path:API+path,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...opt.headers}});
+  if(r.status===401)throw Error('GitHub did not accept the key. It may have expired.');
+  if(!r.ok)throw Object.assign(Error(r.status===403||r.status===404?'The key cannot do that. Check its permissions.':'GitHub answered '+r.status),{status:r.status});
+  return r.status===204?null:r.json();
+}
+const dec=b=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+const enc=o=>{let s='';for(const b of new TextEncoder().encode(JSON.stringify(o,null,1)+'\n'))s+=String.fromCharCode(b);return btoa(s)};
+const file=async n=>{try{const f=await gh('/contents/data/'+n+'.json');return{v:dec(f.content),sha:f.sha}}catch(e){if(e.status===404&&D)return{v:{}};throw e}};
+// Always re-read, change only our part, write; so two devices cannot wipe each other's notes.
+async function change(n,fn){
+  for(let i=0;;i++){const f=await file(n);fn(f.v);
+    try{await gh('/contents/data/'+n+'.json',{method:'PUT',body:JSON.stringify({message:'app: '+n,content:enc(f.v),sha:f.sha})});D[n]=f.v;return}
+    catch(e){if(i>2||![409,422].includes(e.status))throw e}}
+}
+async function load(){const [state,history,notes,settings]=await Promise.all(['state','history','notes','settings'].map(n=>file(n)));D={state:state.v,history:history.v,notes:notes.v,settings:settings.v};D.state.matches??=[];D.history.matches??=[];tally()}
+async function run(action,match=''){
+  if(busy)return toast('One thing at a time: still working.');
+  const since=new Date(Date.now()-15000).toISOString(),top=D.state.log?.[0];busy=action;draw();
+  try{
+    await gh('/actions/workflows/check.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs:{action,match:String(match)}})});
+    toast('Asking the club. This takes about a minute…',0);
+    let r;for(let i=0;i<60;i++){await new Promise(x=>setTimeout(x,5000));r=(await gh('/actions/runs?event=workflow_dispatch&per_page=5')).workflow_runs.find(x=>x.created_at>=since);if(r?.status==='completed')break}
+    await load();const l=D.state.log?.[0];
+    toast(r?.status!=='completed'?'Still running. Check the log in a few minutes.':l&&JSON.stringify(l)!==JSON.stringify(top)?l.text:r.conclusion==='success'?(D.state.lastCheck?'Done.':'Nothing happened. Have you added your club login to GitHub?'):'The check failed. See the log.',9000);
+  }catch(e){toast(e.message,9000)}busy='';draw();
+}
+// ---- People, worked out from match history
+let PP={};
+function tally(){PP={};const me=D.history.me;
+  for(const m of D.history.matches){const mine=m.players.find(p=>p.key===me);
+    for(const p of m.players){if(p.key===me)continue;const x=PP[p.key]??={key:p.key,name:p.name,level:p.level,pos:p.pos,n:0,w:0,last:m.date,dates:[]};x.n++;if(mine&&mine.team===p.team)x.w++;x.dates.push(m.date)}}
+  for(const m of D.state.matches)for(const p of m.players)if(PP[p.key])PP[p.key].level=p.level||PP[p.key].level}
+const N=k=>D.notes[k]||{},stars=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
+const avg=m=>{const l=m.players.map(p=>p.level).filter(Boolean);return l.length?(l.reduce((a,b)=>a+b,0)/l.length).toFixed(2):''};
+// ---- The court: four places, seen from above
+function court(m,big){const W=big?320:104,H=big?170:62,k=W/104,me=D.history.me,spots=[['A',.2,.28],['A',.2,.72],['B',.8,.28],['B',.8,.72]],by={A:m.players.filter(p=>p.team==='A'),B:m.players.filter(p=>p.team==='B')},i={A:0,B:0};
+  const L=(a,b,c,d)=>`<path d="M${a*W} ${b*H}L${c*W} ${d*H}" stroke="#fff" stroke-opacity=".75" stroke-width="${k}"/>`;
+  return `<svg class="c" viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.players.length} of 4 places taken"><rect width="${W}" height="${H}" fill="#2a6fba" stroke="#fff" stroke-width="${2*k}"/>${L(.16,0,.16,1)}${L(.84,0,.84,1)}${L(.16,.5,.84,.5)}<path d="M${W/2} 0V${H}" stroke="#16191c" stroke-width="${1.6*k}"/>`+
+  spots.map(([t,x,y])=>{const p=by[t][i[t]++],n=p&&N(p.key),cx=x*W,cy=y*H,r=big?25:10.5;return p?`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${p.key===me?'#e8642c':n.avoid?'#a8142a':n.rating>3?'#fff3c4':'#fff'}"/><text x="${cx}" y="${cy}" dy=".36em" text-anchor="middle" font-size="${big?20:9.5}" font-weight="800" fill="${n.avoid||p.key===me?'#fff':'#16191c'}">${E(p.name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase())}</text>`:`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#fff" stroke-width="${1.2*k}" stroke-dasharray="${3*k} ${2.4*k}"/>`}).join('')+'</svg>'}
+// ---- Views
+const views={
+matches(){const now=nowM(),s=D.state,up=s.matches.filter(m=>m.date+'T'+m.end>now),mine=up.filter(m=>m.mine).sort(by),next=mine[0],days=[...new Set(up.map(m=>m.date))].sort();
+  if(F.day&&!days.includes(F.day))F.day='';
+  let L=up.filter(m=>!m.mine&&(!F.day||m.date===F.day)&&(!F.fit||m.canJoin)&&(!F.evening||(m.start>='18:30'&&m.start<='20:00'))&&(!F.people||m.players.length)).map(m=>({...m}));
+  if(F.courts)L=L.concat((s.courts||[]).filter(c=>c.date+'T'+c.start>now&&(!F.day||c.date===F.day)&&(!F.evening||(c.start>='18:30'&&c.start<='20:00'))).map(c=>({...c,isCourt:1,players:[]})));
+  L.sort(by);let last='';
+  return `<div class="hero"><div>${next?`<div class="row sp"><h1>${E(fmt(next.date,{weekday:'long'}))} ${next.start}</h1><span>${E(fmt(next.date,{day:'numeric',month:'long'}))}</span></div><p class="mut">${next.players.length===4?'Your next match is full':`Your next match needs ${4-next.players.length} more`}${avg(next)?' · average level '+avg(next):''}</p><div style="max-width:420px;margin-top:12px" data-m="${next.id}">${court(next,1)}</div>`:`<h1>No match booked</h1><p class="mut">Pick one below, or let your rules find one.</p>`}</div></div><main>
+  ${mine.length>1?`<h2>Also playing</h2>${mine.slice(1).map(card).join('')}`:''}
+  <div class="row sp" style="margin-top:14px"><span class="mut">${s.lastCheck?'Checked '+E(ago(s.lastCheck)):'Not checked yet'}${D.settings.paused?' · <b>paused</b>':''}</span><button data-run="check" ${busy?'disabled':''}>${busy?'Working…':'Check now'}</button></div>
+  <div class="chips" aria-label="Day"><button data-day="" aria-pressed="${!F.day}">All days</button>${days.map(d=>`<button data-day="${d}" aria-pressed="${F.day===d}">${E(fmt(d,{weekday:'short',day:'numeric'}))}</button>`).join('')}</div>
+  <div class="chips" aria-label="Filters">${[['fit','I can join'],['evening','Around 19:00'],['people','Has players'],['courts','Show free courts']].map(([k,t])=>`<button data-f="${k}" aria-pressed="${!!F[k]}">${t}</button>`).join('')}</div>
+  ${L.map(m=>(m.date!==last?`<h2>${E(fmt(last=m.date,{weekday:'long',day:'numeric',month:'long'}))}</h2>`:'')+card(m)).join('')||'<p style="padding:30px 0">Nothing fits these filters.</p>'}</main>`},
+players(){const q=PF.q.toLowerCase();let L=Object.values(PP).filter(p=>p.name.toLowerCase().includes(q)||(N(p.key).text||'').toLowerCase().includes(q)||(N(p.key).tags||'').toLowerCase().includes(q));
+  if(PF.only==='todo')L=L.filter(p=>!N(p.key).rating&&!N(p.key).text);if(PF.only==='like')L=L.filter(p=>N(p.key).rating>3);if(PF.only==='avoid')L=L.filter(p=>N(p.key).avoid);
+  const S={recent:(a,b)=>b.last.localeCompare(a.last),most:(a,b)=>b.n-a.n,rating:(a,b)=>(N(b.key).rating||0)-(N(a.key).rating||0),level:(a,b)=>(b.level||0)-(a.level||0),name:(a,b)=>a.name.localeCompare(b.name)};L.sort(S[PF.sort]);
+  return `<div class="hero"><div><h1>${Object.keys(PP).length} people</h1><p class="mut">From ${D.history.matches.length} matches. Your notes stay in your private repository.</p></div></div><main><div class="row" style="margin-top:14px"><input id="pq" type="search" placeholder="Search names and notes" aria-label="Search" value="${E(PF.q)}" style="flex:2 1 200px"><select id="ps" aria-label="Sort" style="flex:1 1 140px">${[['recent','Most recent'],['most','Played most'],['rating','Best rated'],['level','Highest level'],['name','Name']].map(([v,t])=>`<option value="${v}" ${PF.sort===v?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="chips">${[['','Everyone'],['todo','No note yet'],['like','Liked'],['avoid','Avoid']].map(([v,t])=>`<button data-only="${v}" aria-pressed="${PF.only===v}">${t}</button>`).join('')}</div>
+  ${L.map(p=>{const n=N(p.key);return `<button class="card p" data-p="${E(p.key)}"><span><b>${E(p.name)}</b><br><span class="mut">${p.w} with, ${p.n-p.w} against · last ${E(fmt(p.last,{day:'numeric',month:'short',year:'numeric'}))}</span>${n.text?`<br>${E(n.text)}`:''}${tags(n)}</span><span style="text-align:right"><b>${p.level?p.level.toFixed(2):''}</b><br><span style="color:var(--hot)">${stars(n.rating)}</span></span></button>`}).join('')||'<p style="padding:30px 0">Nobody here.</p>'}</main>`},
+rules(){const s=D.settings,o=(v,t,c)=>`<option value="${v}" ${String(v)===String(c)?'selected':''}>${t}</option>`,f=(t,h,one)=>`<label class="field ${one?'one':''}"><span>${t}</span>${h}</label>`;
+  return `<div class="hero"><div><h1>Your rules</h1><p class="mut">Ping tells you about a match. Join signs you up, then tells you.</p></div></div><main><form id="rf">
+  ${f('<b>Pause everything</b>',`<input type="checkbox" name="paused" ${s.paused?'checked':''}>`,1)}
+  <h2>Days</h2><div class="day mut"><span></span><span>Do</span><span>Start from</span><span>Start until</span><span>Players</span></div>
+  ${DAYS.map(([k,t])=>{const d=day(k);return `<div class="day ${d.mode}"><b>${t}</b><select name="${k}.mode" aria-label="${t} action">${o('off','Off',d.mode)+o('ping','Ping',d.mode)+o('join','Join',d.mode)}</select>${[['from','from'],['to','until']].map(([x,l])=>`<select name="${k}.${x}" aria-label="${t} start ${l}">${[...new Set([...STARTS,d[x]])].sort().map(v=>o(E(v),E(v),d[x])).join('')}</select>`).join('')}<select name="${k}.min" aria-label="${t} players already in">${[0,1,2,3].map(n=>o(n,n+'+',d.min)).join('')}</select></div>`}).join('')}
+  <p class="mut">Players means how many must already be in. At 0+ you could be first into an empty match.</p>
+  <h2>Limits</h2>${f('Most matches a week before it only pings',`<input type="number" name="weeklyMax" min="1" max="7" value="${E(s.weeklyMax??2)}">`)}
+  ${f('Stop joining after this time the day before<br><span class="mut">Cancelling later can cost you. The club limit is 22:00, or 19:00 for the 10:00 and 11:30 starts.</span>',`<input type="time" name="cutoff" max="22:00" value="${E(s.cutoff??'22:00')}">`)}
+  ${f('Skip matches with someone I avoid',`<input type="checkbox" name="skipAvoid" ${s.skipAvoid!==false?'checked':''}>`,1)}
+  ${f('Lowest average level',`<input type="number" step="0.05" min="0" max="8" name="levelMin" placeholder="Any" value="${E(s.levelMin??'')}">`)}${f('Highest average level',`<input type="number" step="0.05" min="0" max="8" name="levelMax" placeholder="Any" value="${E(s.levelMax??'')}">`)}
+  ${f('Dates to skip<br><span class="mut">Holidays, for example 2027-02-15, 2027-02-16</span>',`<input name="skipDates" value="${E((s.skipDates||[]).join(', '))}">`)}
+  <h2>Checking</h2>${f('How often<br><span class="mut">GitHub can run a few minutes late</span>',`<select name="interval">${[[30,'30 minutes'],[60,'1 hour'],[120,'2 hours'],[180,'3 hours']].map(([v,t])=>o(v,t,s.interval??60)).join('')}</select>`)}
+  ${f('From',`<input type="time" name="from" value="${E(s.from??'07:00')}">`)}${f('Until',`<input type="time" name="to" value="${E(s.to??'23:30')}">`)}
+  ${f('Also check just after midnight, when a new day opens',`<input type="checkbox" name="midnight" ${s.midnight!==false?'checked':''}>`,1)}
+  <h2>Phone notifications</h2><p>Install the free <b>ntfy</b> app, tap +, and subscribe to this topic:</p><p><code>${E(s.ntfy||'not set')}</code></p><div class="row"><button type="button" id="copy">Copy topic</button><button type="button" data-run="test-ping">Send a test</button></div>
+  <p class="mut">Anyone who knows the topic could read the messages, so they never include names.</p>
+  <div style="position:sticky;bottom:70px;padding:12px 0;background:var(--bg);margin-top:18px"><button class="go" style="width:100%">Save rules</button></div></form></main>`},
+log(){const s=D.state,M={};for(const m of D.history.matches)M[m.date.slice(0,7)]=(M[m.date.slice(0,7)]||0)+1;const mo=Object.entries(M).sort().slice(-6),mx=Math.max(1,...mo.map(x=>x[1]));
+  return `<div class="hero"><div><h1>Activity</h1><p class="mut">${s.lastCheck?'Last check '+E(ago(s.lastCheck)):'No check yet'}${s.lastDay?` · the club has opened up to ${E(fmt(s.lastDay))}`:''}</p></div></div><main>
+  <h2>What the helper did</h2>${(s.log||[]).slice(0,40).map(l=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><span class="mut">${E(fmt(l.at.slice(0,10)))} ${E(l.at.slice(11))}</span><br><span ${l.kind==='error'?'style="color:var(--red)"':''}>${E(l.text)}</span></div>`).join('')||'<p>Nothing yet. It writes here when it pings, joins or hits a problem.</p>'}
+  <h2>Matches a month</h2>${mo.map(([k,n])=>`<div style="display:grid;grid-template-columns:76px 1fr 24px;gap:10px;align-items:center;margin:6px 0"><span>${E(fmt(k+'-01',{month:'short',year:'2-digit'}))}</span><span style="height:16px;width:${n/mx*100}%;background:var(--court);border-radius:3px"></span><b>${n}</b></div>`).join('')}
+  <h2>This phone</h2><button class="bad" id="out">Disconnect</button></main>`}};
+const by=(a,b)=>(a.date+a.start).localeCompare(b.date+b.start),day=k=>({mode:['fri','sat','sun'].includes(k)?'off':'ping',from:'19:00',to:'19:00',min:1,...D.settings.days?.[k]});
+const ago=t=>{const m=Math.round((Date.parse(nowM()+'Z')-Date.parse(t+'Z'))/60000);return m<2?'just now':m<60?m+' minutes ago':m<1440?Math.round(m/60)+' h ago':fmt(t.slice(0,10))};
+const tags=n=>(n.avoid||n.tags)?'<br>'+(n.avoid?'<span class="tag r">Avoid</span>':'')+(n.tags||'').split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span class="tag">${E(t)}</span>`).join(''):'';
+function card(m){if(m.isCourt)return `<a class="card" style="display:block;border:1px dashed var(--line);color:inherit;text-decoration:none;padding:12px 14px" href="https://www.padelp3.com/Booking/Grid.aspx" target="_blank" rel="noopener"><b>${m.start}</b> Free court <span class="mut">book it at the club site</span></a>`;
+  const w=D.settings.watch?.[m.id],a=avg(m);return `<button class="card ${m.canJoin||m.mine?'':'no'}" data-m="${m.id}">${court(m)}<span><b>${m.start}</b> <span class="mut">to ${m.end}</span><br>${m.players.length?m.players.length+' in':'Empty'}${a?', average '+a:''}${m.lo?`, level ${m.lo} and up`:''}<br>${m.mine?'<span class="tag y">You are in</span>':!m.canJoin?'<span class="tag">Not open to your level</span>':''}${w?`<span class="tag">${w.join?'Joins':'Pings'} at ${w.min}+</span>`:''}${m.players.some(p=>N(p.key).rating>3)?'<span class="tag">Someone you like</span>':''}${m.players.some(p=>N(p.key).avoid)?'<span class="tag r">Someone you avoid</span>':''}</span></button>`}
+function draw(){if(!tok||!D)return;const y=scrollY;$('#app').innerHTML=views[tab]()+`<nav>${[['matches','Matches'],['players','Players'],['rules','Rules'],['log','Activity']].map(([k,t])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':''}>${t}</button>`).join('')}</nav>`;scrollTo(0,y)}
+function sheet(h){const d=$('#dlg');d.innerHTML=h;if(!d.open)d.showModal();d.scrollTop=0}
+const close=()=>$('#dlg').close();
+function matchSheet(id){const m=D.state.matches.find(x=>x.id===+id);if(!m)return;const w=D.settings.watch?.[m.id],me=D.history.me,dis=busy?'disabled':'';
+  const lim=(m.start<'13:00'?'19:00':'22:00'),late=nowM()>new Date(dt(m.date)-864e5).toISOString().slice(0,10)+'T'+lim;
+  sheet(`<div class="row sp"><h1 style="font-size:25px">${E(fmt(m.date))}, ${m.start}</h1><button data-x>Close</button></div><p class="mut">Until ${m.end}${m.lo?` · levels ${m.lo} to ${m.hi}`:' · all levels'}</p>${court(m,1)}
+  ${m.players.map(p=>{const n=N(p.key),h=PP[p.key];return p.key===me?`<div class="pl" style="padding:8px 14px"><b>You</b><b>${p.level?.toFixed(2)||''}</b></div>`:`<button class="pl" data-p="${E(p.key)}" data-name="${E(p.name)}"><b>${E(p.name)}</b><b>${p.level?.toFixed(2)||''}</b><span class="mut">${h?`Played together ${h.n}×`:'New to you'}${p.pos?' · '+E(p.pos==='Revés'?'left side':p.pos==='Derecha'?'right side':'either side'):''}${n.text?' · '+E(n.text):''}</span><span style="color:var(--hot)">${stars(n.rating)}</span></button>`}).join('')}
+  ${m.mine?`<h2>You are in</h2><p>${late?'The free cancellation time has passed, so leaving may cost you your share.':`Free to cancel until ${lim} the day before.`}</p><button class="bad" data-sure="leave" data-id="${m.id}" ${dis}>Leave this match</button>`:m.canJoin?`<p class="mut">${E(m.verdict?.act==='join'?'Your rules would join this.':m.verdict?.act==='ping'?'Your rules ping you about this.':m.verdict?.why?'Your rules skip this: '+m.verdict.why+'.':'')}</p>${late?'<p><b>Too late to cancel free.</b> If you join now you are committed.</p>':''}<button class="go" style="width:100%" data-sure="join" data-id="${m.id}" ${dis}>Join this match</button>
+  <h2>Or watch it</h2><div class="row"><select id="wm" aria-label="Action" style="flex:1 1 130px"><option value="1" ${w?.join?'selected':''}>Join for me</option><option value="" ${w&&!w.join?'selected':''}>Ping me</option></select><select id="wn" aria-label="When" style="flex:1 1 150px">${[1,2,3].map(n=>`<option value="${n}" ${w?.min===n?'selected':''}>when ${n} or more are in</option>`).join('')}</select><button data-watch="${m.id}">${w?'Update':'Watch'}</button>${w?`<button class="bad" data-unwatch="${m.id}">Stop</button>`:''}</div>`:'<p>The club does not offer you a place in this one, usually because of the level range.</p>'}
+  <p><a href="${CLUB+m.id}" target="_blank" rel="noopener">Open at the club</a></p>`)}
+let cur;
+function personSheet(k,name){const p=PP[k]||{key:k,name,n:0,w:0,dates:[]},n=N(k);cur={key:k,rating:n.rating||0};
+  sheet(`<div class="row sp"><h1 style="font-size:25px">${E(p.name)}</h1><button data-x>Close</button></div><p class="mut">${p.n?`${p.w} with you, ${p.n-p.w} against`:'You have not played together yet'}${p.level?' · level '+p.level.toFixed(2):''}</p>
+  <div class="stars" aria-label="Rating">${[1,2,3,4,5].map(i=>`<button data-star="${i}" aria-label="${i} stars" class="${i<=cur.rating?'on':''}">★</button>`).join('')}</div>
+  <label>How do they play?<textarea id="nt" rows="4" placeholder="Strong at the net, lobs a lot, good fun">${E(n.text)}</textarea></label>
+  <label style="display:block;margin-top:10px">Tags, separated by commas<input id="ng" value="${E(n.tags)}" placeholder="good partner, left-handed"></label>
+  <label class="row" style="margin:14px 0"><input type="checkbox" id="na" ${n.avoid?'checked':''}> Avoid: never auto-join a match they are in</label>
+  <button class="go" style="width:100%" data-savep>Save</button>${p.dates.length?`<h2>Matches</h2><p class="mut">${p.dates.slice(0,12).map(d=>E(fmt(d,{day:'numeric',month:'short',year:'2-digit'}))).join(', ')}</p>`:''}`)}
+function connect(msg){$('#app').innerHTML=`<div class="hero"><div><h1>Padel helper</h1><p class="mut">Connect this phone once.</p></div></div><main>${msg?`<p style="color:var(--red)"><b>${E(msg)}</b></p>`:''}<ol>
+  <li><a href="https://github.com/${REPO}/settings/secrets/actions/new" target="_blank" rel="noopener">Add your club login to GitHub</a>. Make two secrets: <code>P3_USER</code> with your club email, and <code>P3_PASS</code> with your club password.</li>
+  <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create an access key</a>. Choose <b>Only select repositories</b>, then <b>padel-booker</b>. Under permissions set <b>Contents</b> and <b>Actions</b> to <b>Read and write</b>. Pick a long expiry.</li>
+  <li>Paste the key here. It stays on this phone.</li></ol><form id="cf"><input id="ck" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="Access key"><button class="go" style="width:100%;margin-top:10px">Connect</button></form></main>`}
+async function start(){if(!tok)return connect();$('#app').innerHTML='<main><p style="padding:40px 0">Loading…</p></main>';try{await load();draw()}catch(e){D=null;connect(e.message||'Could not reach GitHub')}}
+// ---- Events
+document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[data-m]');if(!t){if(ev.target.id==='dlg')close();return}const d=t.dataset;
+  if(d.tab){tab=d.tab;draw();scrollTo(0,0)}else if('day'in d){F.day=d.day;LS.set('filter',F);draw()}else if(d.f){F[d.f]=!F[d.f];LS.set('filter',F);draw()}
+  else if('only'in d){PF.only=d.only;draw()}else if('x'in d)close();else if(d.m)matchSheet(d.m);else if(d.p)personSheet(d.p,d.name);
+  else if(d.run)run(d.run);
+  else if(d.sure){if(!('armed'in d)){d.armed=1;t.textContent=d.sure==='join'?'Tap again to join':'Tap again to leave';return}close();run(d.sure,d.id)}
+  else if(d.star){cur.rating=cur.rating===+d.star?0:+d.star;$$('[data-star]').forEach(b=>b.classList.toggle('on',+b.dataset.star<=cur.rating))}
+  else if('savep'in d){const v={rating:cur.rating,text:$('#nt').value.trim(),tags:$('#ng').value.trim(),avoid:$('#na').checked},k=cur.key;t.disabled=true;t.textContent='Saving…';try{await change('notes',n=>{n[k]=v});close();draw();toast('Saved.')}catch(e){t.disabled=false;t.textContent='Save';toast(e.message)}}
+  else if(d.watch||d.unwatch){const id=d.watch||d.unwatch,v=d.watch&&{join:!!$('#wm').value,min:+$('#wn').value};t.disabled=true;try{await change('settings',s=>{s.watch??={};for(const k in s.watch)if(!D.state.matches.some(m=>m.id===+k))delete s.watch[k];if(v)s.watch[id]=v;else delete s.watch[id]});close();draw();toast(v?'Watching it.':'Stopped watching.')}catch(e){t.disabled=false;toast(e.message)}}
+  else if(t.id==='copy'){try{await navigator.clipboard.writeText(D.settings.ntfy);toast('Copied.')}catch{toast('Could not copy. Press and hold the topic instead.')}}
+  else if(t.id==='out'){LS.set('token','');tok='';D=null;connect()}});
+document.addEventListener('input',e=>{if(e.target.id==='pq'){PF.q=e.target.value;const p=e.target.selectionStart;draw();const i=$('#pq');i.focus();i.setSelectionRange(p,p)}});
+document.addEventListener('change',e=>{if(e.target.id==='ps'){PF.sort=e.target.value;draw()}else if(/\.mode$/.test(e.target.name||''))e.target.closest('.day').className='day '+e.target.value});
+document.addEventListener('submit',async e=>{e.preventDefault();
+  if(e.target.id==='cf'){tok=$('#ck').value.trim();if(!tok)return;LS.set('token',tok);return start()}
+  const f=new FormData(e.target),b=e.submitter,num=k=>f.get(k)===''?null:+f.get(k),v={paused:f.has('paused'),skipAvoid:f.has('skipAvoid'),midnight:f.has('midnight'),weeklyMax:num('weeklyMax')||1,cutoff:f.get('cutoff')||'22:00',levelMin:num('levelMin'),levelMax:num('levelMax'),interval:+f.get('interval'),from:f.get('from')||'07:00',to:f.get('to')||'23:30',skipDates:f.get('skipDates').match(/\d{4}-\d\d-\d\d/g)||[],days:{}};
+  for(const[k]of DAYS)v.days[k]={mode:f.get(k+'.mode'),from:f.get(k+'.from')||'19:00',to:f.get(k+'.to')||'19:00',min:+f.get(k+'.min')};
+  const bad=DAYS.find(([k])=>v.days[k].from>v.days[k].to);if(bad)return toast(bad[1]+': the start range is back to front.');
+  b.disabled=true;try{await change('settings',s=>Object.assign(s,v));draw();toast('Rules saved. They apply from the next check.')}catch(x){b.disabled=false;toast(x.message)}});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&D&&!busy&&!$('#dlg').open&&tab!=='rules'){try{await load();draw()}catch{}}});
+start();
+}</script></body></html>
