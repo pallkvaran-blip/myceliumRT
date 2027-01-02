@@ -17,7 +17,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--cour
 main{max-width:860px;margin:auto;padding:0 16px}
 h1{font-size:30px;line-height:1.05;font-weight:800;margin:0}h2{font-size:19px;font-weight:800;margin:28px 0 10px}p{margin:6px 0}
 .mut{color:var(--mut);font-size:14px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}
-.hero{background:var(--court);color:#fff;padding:22px 16px 26px}.hero>div{max-width:828px;margin:auto}.hero .mut{color:#dbe8f6}
+.hero{background:var(--court);color:#fff;padding:22px 16px 26px}.hero>div{max-width:828px;margin:auto}.hero .mut{color:#dbe8f6}.nx+.nx{margin-top:30px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px}.chips button{flex:none;border-radius:22px}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .card{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:left;font-weight:400;padding:10px;margin-bottom:10px;border-radius:14px}
 .card.p{grid-template-columns:52px minmax(0,1fr) auto}.av{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--soft);color:var(--mut);font-weight:800;font-size:16px;flex:none}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.av.xl{width:84px;height:84px;font-size:26px}.card b{font-size:18px}.card.no{opacity:.62}
@@ -108,13 +108,12 @@ function court(m,big){const W=big?320:150,H=big?200:104,k=W/150,me=D.history.me,
     return `<clipPath id="${c}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff"/><text x="${cx}" y="${cy}" dy=".3em" text-anchor="middle" font-size="${r*.75}" font-weight="800" fill="#16191c">${ini(p.name)}</text>${PIC(p.img)?`<image href="${PIC(p.img,pw(p,big?180:120))}" ${F?`x="${cx-r-F[0]*2*r}" y="${cy-r-F[1]*2*r}" width="${F[2]*2*r}" height="${F[3]*2*r}" preserveAspectRatio="none"`:`x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" preserveAspectRatio="xMidYMid slice"`} clip-path="url(#${c})"/>`:''}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${ring}" stroke-width="${(ring==='#fff'?1:1.8)*k}"/>${t2?`<rect x="${cx-tw/2}" y="${ty-f*.65}" width="${tw}" height="${f*1.35}" rx="${f*.4}" fill="#16191c"/><text x="${cx}" y="${ty}" dy=".38em" text-anchor="middle" font-size="${f}" font-weight="800" fill="#fff">${t2}</text>`:''}`}).join('')+'</svg>'}
 // ---- Views
 const views={
-matches(){const now=nowM(),s=D.state,up=s.matches.filter(m=>m.date+'T'+m.end>now),mine=up.filter(m=>m.mine).sort(by),next=mine[0],days=[...new Set(up.map(m=>m.date))].sort();
+matches(){const now=nowM(),s=D.state,up=s.matches.filter(m=>m.date+'T'+m.end>now),mine=up.filter(m=>m.mine).sort(by),days=[...new Set(up.map(m=>m.date))].sort();
   if(F.day&&!days.includes(F.day))F.day='';
   let L=up.filter(m=>!m.mine&&(!F.day||m.date===F.day)&&(!F.fit||m.canJoin)&&(!F.evening||(m.start>='18:30'&&m.start<='20:00'))&&(!F.people||m.players.length)).map(m=>({...m}));
   if(F.courts)L=L.concat((s.courts||[]).filter(c=>c.date+'T'+c.start>now&&(!F.day||c.date===F.day)&&(!F.evening||(c.start>='18:30'&&c.start<='20:00'))).map(c=>({...c,isCourt:1,players:[]})));
   L.sort(by);let last='';
-  return `<div class="hero"><div>${next?`<div class="row sp"><h1>${E(fmt(next.date,{weekday:'long'}))} ${next.start}</h1><span>${E(fmt(next.date,{day:'numeric',month:'long'}))}</span></div><p class="mut">Your next match${avg(next)?' · average level '+avg(next):''}</p><div style="max-width:420px;margin-top:12px" data-m="${next.id}">${court(next,1)}</div>`:`<h1>No match booked</h1><p class="mut">Pick one below, or let your rules find one.</p>`}</div></div><main>
-  ${mine.length>1?`<h2>Also playing</h2>${mine.slice(1).map(card).join('')}`:''}
+  return `<div class="hero">${mine.map((m,i)=>`<div class="nx"><div class="row sp"><h1>${E(fmt(m.date,{weekday:'long'}))} ${m.start}</h1><span>${E(fmt(m.date,{day:'numeric',month:'long'}))}</span></div><p class="mut">${[i?'':'Your next match',avg(m)?(i?'Average':'average')+' level '+avg(m):''].filter(Boolean).join(' · ')}</p><div style="max-width:420px;margin-top:12px" data-m="${m.id}">${court(m,1)}</div></div>`).join('')||`<div><h1>No match booked</h1><p class="mut">Pick one below, or let your rules find one.</p></div>`}</div><main>
   <div class="row sp" style="margin-top:14px"><span class="mut">${s.lastCheck?'Checked '+E(ago(s.lastCheck)):'Not checked yet'}${D.settings.paused?' · <b>paused</b>':''}</span><button data-run="check" ${busy?'disabled':''}>${busy?'Working…':'Check now'}</button></div>
   <div class="chips" aria-label="Day"><button data-day="" aria-pressed="${!F.day}">All days</button>${days.map(d=>`<button data-day="${d}" aria-pressed="${F.day===d}">${E(fmt(d,{weekday:'short',day:'numeric'}))}</button>`).join('')}</div>
   <div class="chips" aria-label="Filters">${[['fit','I can join'],['evening','Around 19:00'],['people','Has players'],['courts','Show free courts']].map(([k,t])=>`<button data-f="${k}" aria-pressed="${!!F[k]}">${t}</button>`).join('')}</div>
@@ -176,7 +175,7 @@ let cur,drafts={};
 $('#dlg').addEventListener('close',()=>drafts={});
 // A match already played, opened from a person; Back returns to them with any unsaved note intact.
 function pastSheet(id){const m=D.history.matches.find(x=>x.id===+id);if(!m)return;const from=$('#dlg').open&&$('#nt')?cur.key:'';if(from)drafts[from]={rating:cur.rating,text:$('#nt').value,tags:$('#ng').value,avoid:$('#na').checked};
-  sheet(`<div class="row sp"><h1 style="font-size:25px">${E(fmt(m.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}, ${E(m.start)}</h1><button data-x>Close</button></div><p class="mut">Played${avg(m)?' · average level '+avg(m):''} </p>${court(m,1)}${board(m)}${rows(m)}${from?`<button style="width:100%;margin-top:14px" data-p="${E(from)}">Back to ${E(PP[from]?.name||'player')}</button>`:''}
+  sheet(`<div class="row sp"><h1 style="font-size:25px">${E(fmt(m.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))}, ${E(m.start)}</h1><button data-x>Close</button></div><p class="mut">${avg(m)?'Average level '+avg(m)+' · ':''}Levels are from the day of the match </p>${court(m,1)}${board(m)}${rows(m)}${from?`<button style="width:100%;margin-top:14px" data-p="${E(from)}">Back to ${E(PP[from]?.name||'player')}</button>`:''}
   <p><a href="${CLUB+m.id}" target="_blank" rel="noopener">Open at the club</a></p>`)}
 function personSheet(k,name){const p=PP[k]||{n:0,w:0,ms:[],...D.state.matches.flatMap(m=>m.players).find(x=>x.key===k),key:k,name},n=drafts[k]||N(k);cur={key:k,rating:n.rating||0};
   sheet(`<div class="row sp"><span class="row" style="flex-wrap:nowrap;gap:14px">${av(p,1)}<h1 style="font-size:25px">${E(p.name)}</h1></span><button data-x>Close</button></div><p class="mut">${p.n?`${p.w} with you, ${p.n-p.w} against${both(p)}`:'You have not played together yet'}${p.level?' · level '+p.level.toFixed(2):''}</p>
@@ -189,7 +188,13 @@ function connect(msg){$('#app').innerHTML=`<div class="hero"><div><h1>Padel help
   <li><a href="https://github.com/${REPO}/settings/secrets/actions/new" target="_blank" rel="noopener">Add your club login to GitHub</a>. Make two secrets: <code>P3_USER</code> with your club email, and <code>P3_PASS</code> with your club password.</li>
   <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create an access key</a>. Choose <b>Only select repositories</b>, then <b>padel-booker</b>. Under permissions set <b>Contents</b> and <b>Actions</b> to <b>Read and write</b>. Pick a long expiry.</li>
   <li>Paste the key here. It stays on this phone.</li></ol><form id="cf"><input id="ck" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="Access key"><button class="go" style="width:100%;margin-top:10px">Connect</button></form></main>`}
-async function start(){if(!tok)return connect();$('#app').innerHTML='<main><p style="padding:40px 0">Loading…</p></main>';try{await load();draw()}catch(e){D=null;connect(e.message||'Could not reach GitHub')}}
+// A tapped notification lands here as #m=<match>. It can beat the bot's save by a few seconds, so look again before giving up.
+async function linked(){const id=location.hash.match(/^#m=(\d+)$/)?.[1];if(!id||!D)return;history.replaceState(null,'',location.pathname);
+  for(let i=0;i<5;i++){if(i){toast('Fetching that match…',0);await new Promise(r=>setTimeout(r,4000));try{await load();draw()}catch{}}
+    const m=D.state.matches.find(x=>x.id===+id),old=D.history.matches.find(x=>x.id===+id);if(m||old){if(i)toast('');if($('#dlg').open)close();tab=m?'matches':'history';draw();scrollTo(0,0);return m?matchSheet(id):pastSheet(id)}}
+  toast('That match is no longer listed at the club.')}
+addEventListener('hashchange',async()=>{if(!D)return;try{await load()}catch{}linked()});
+async function start(){if(!tok)return connect();$('#app').innerHTML='<main><p style="padding:40px 0">Loading…</p></main>';try{await load();draw();linked()}catch(e){D=null;connect(e.message||'Could not reach GitHub')}}
 // ---- Events
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[data-m]');if(!t){if(ev.target.id==='dlg')close();return}const d=t.dataset;
   if(d.tab){tab=d.tab;draw();scrollTo(0,0)}else if('day'in d){F.day=d.day;LS.set('filter',F);draw()}else if(d.f){F[d.f]=!F[d.f];LS.set('filter',F);draw()}
