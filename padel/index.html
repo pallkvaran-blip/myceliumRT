@@ -42,7 +42,7 @@ const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelecto
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('padel.'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('padel.'+k,JSON.stringify(v))}catch{}}};
 let tok=LS.get('token',''),D=null,tab='matches',busy='';
-let F={day:'',fit:true,courts:false,evening:false,people:false,...LS.get('filter',{})},PF={q:'',sort:'recent',only:''},HF={q:'',only:'',n:20};
+let F={day:'',fit:true,people:true,evening:true,courts:false,...LS.get('filter2',{})},PF={q:'',sort:'recent',only:''},HF={q:'',only:'',n:20};
 const STARTS='09:30 10:00 11:00 11:30 12:30 13:00 14:30 15:30 16:00 17:00 17:30 18:30 19:00 20:00 20:30 22:00'.split(' ');
 const DAYS=[['mon','Mon'],['tue','Tue'],['wed','Wed'],['thu','Thu'],['fri','Fri'],['sat','Sat'],['sun','Sun']];
 const dt=d=>new Date(d+'T12:00:00Z'),fmt=(d,o={weekday:'short',day:'numeric',month:'short'})=>dt(d).toLocaleDateString('en-GB',{...o,timeZone:'UTC'});
@@ -110,13 +110,14 @@ function court(m,big){const W=big?320:150,H=big?200:104,k=W/150,me=D.history.me,
 const views={
 matches(){const now=nowM(),s=D.state,up=s.matches.filter(m=>m.date+'T'+m.end>now),mine=up.filter(m=>m.mine).sort(by),days=[...new Set(up.map(m=>m.date))].sort();
   if(F.day&&!days.includes(F.day))F.day='';
-  let L=up.filter(m=>!m.mine&&(!F.day||m.date===F.day)&&(!F.fit||m.canJoin)&&(!F.evening||(m.start>='18:30'&&m.start<='20:00'))&&(!F.people||m.players.length)).map(m=>({...m}));
-  if(F.courts)L=L.concat((s.courts||[]).filter(c=>c.date+'T'+c.start>now&&(!F.day||c.date===F.day)&&(!F.evening||(c.start>='18:30'&&c.start<='20:00'))).map(c=>({...c,isCourt:1,players:[]})));
+  let L=up.filter(m=>!m.mine&&(!F.day||m.date===F.day)&&(!F.fit||m.canJoin)&&(!(F.evening||F.people)||(F.evening&&m.start>='18:00')||(F.people&&m.players.length))).map(m=>({...m}));
+  if(F.courts)L=L.concat((s.courts||[]).filter(c=>c.date+'T'+c.start>now&&(!F.day||c.date===F.day)&&(!F.evening||c.start>='18:00')).map(c=>({...c,isCourt:1,players:[]})));
   L.sort(by);let last='';
   return `<div class="hero">${mine.map((m,i)=>`<div class="nx"><div class="row sp"><h1>${E(fmt(m.date,{weekday:'long'}))} ${m.start}</h1><span>${E(fmt(m.date,{day:'numeric',month:'long'}))}</span></div><p class="mut">${[i?'':'Your next match',avg(m)?(i?'Average':'average')+' level '+avg(m):''].filter(Boolean).join(' · ')}</p><div style="max-width:420px;margin-top:12px" data-m="${m.id}">${court(m,1)}</div></div>`).join('')||`<div><h1>No match booked</h1><p class="mut">Pick one below, or let your rules find one.</p></div>`}</div><main>
   <div class="row sp" style="margin-top:14px"><span class="mut">${s.lastCheck?'Checked '+E(ago(s.lastCheck)):'Not checked yet'}${D.settings.paused?' · <b>paused</b>':''}</span><button data-run="check" ${busy?'disabled':''}>${busy?'Working…':'Check now'}</button></div>
   <div class="chips" aria-label="Day"><button data-day="" aria-pressed="${!F.day}">All days</button>${days.map(d=>`<button data-day="${d}" aria-pressed="${F.day===d}">${E(fmt(d,{weekday:'short',day:'numeric'}))}</button>`).join('')}</div>
-  <div class="chips" aria-label="Filters">${[['fit','I can join'],['evening','Around 19:00'],['people','Has players'],['courts','Show free courts']].map(([k,t])=>`<button data-f="${k}" aria-pressed="${!!F[k]}">${t}</button>`).join('')}</div>
+  <div class="chips" aria-label="Filters">${[['fit','I can join'],['people','Has players'],['evening','After 18:00'],['courts','Show free courts']].map(([k,t])=>`<button data-f="${k}" aria-pressed="${!!F[k]}">${t}</button>`).join('')}</div>
+  ${F.people&&F.evening?'<p class="mut">Matches with players at any time, plus empty ones from 18:00.</p>':''}
   ${L.map(m=>(m.date!==last?`<h2>${E(fmt(last=m.date,{weekday:'long',day:'numeric',month:'long'}))}</h2>`:'')+card(m)).join('')||'<p style="padding:30px 0">Nothing fits these filters.</p>'}</main>`},
 players(){const q=PF.q.toLowerCase();let L=Object.values(PP).filter(p=>p.name.toLowerCase().includes(q)||(N(p.key).text||'').toLowerCase().includes(q)||(N(p.key).tags||'').toLowerCase().includes(q));
   if(PF.only==='todo')L=L.filter(p=>!N(p.key).rating&&!N(p.key).text);if(PF.only==='like')L=L.filter(p=>N(p.key).rating>3);if(PF.only==='avoid')L=L.filter(p=>N(p.key).avoid);
@@ -197,7 +198,7 @@ addEventListener('hashchange',async()=>{if(!D)return;try{await load()}catch{}lin
 async function start(){if(!tok)return connect();$('#app').innerHTML='<main><p style="padding:40px 0">Loading…</p></main>';try{await load();draw();linked()}catch(e){D=null;connect(e.message||'Could not reach GitHub')}}
 // ---- Events
 document.addEventListener('click',async ev=>{const t=ev.target.closest('button,[data-m]');if(!t){if(ev.target.id==='dlg')close();return}const d=t.dataset;
-  if(d.tab){tab=d.tab;draw();scrollTo(0,0)}else if('day'in d){F.day=d.day;LS.set('filter',F);draw()}else if(d.f){F[d.f]=!F[d.f];LS.set('filter',F);draw()}
+  if(d.tab){tab=d.tab;draw();scrollTo(0,0)}else if('day'in d){F.day=d.day;LS.set('filter2',F);draw()}else if(d.f){F[d.f]=!F[d.f];LS.set('filter2',F);draw()}
   else if('honly'in d){HF.only=d.honly;HF.n=20;draw()}else if('more'in d){HF.n+=20;draw()}else if('only'in d){PF.only=d.only;draw()}else if('x'in d)close();else if(d.h)pastSheet(d.h);else if(d.m)matchSheet(d.m);else if(d.p)personSheet(d.p,d.name);
   else if(d.run)run(d.run);
   else if(d.sure){if(!('armed'in d)){d.armed=1;t.textContent=d.sure==='join'?'Tap again to join':'Tap again to leave';return}close();run(d.sure,d.id)}
